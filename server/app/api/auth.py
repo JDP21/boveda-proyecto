@@ -31,8 +31,8 @@ from webauthn.helpers.structs import (
 )
 
 from ..config import CHALLENGE_TTL_SECONDS, ORIGINS, RP_ID, RP_NAME
-from ..models import Challenge, Credential, Session, User, UserKeys, get_db, utcnow
-from ..security import bearer_token, current_user, new_session, purge_expired
+from ..models import Challenge, Credential, User, UserKeys, get_db, utcnow
+from ..security import bearer_token, current_user, new_session, purge_expired, revoke_session
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -179,9 +179,6 @@ def me(user: User = Depends(current_user), db: DBSession = Depends(get_db)):
 @router.post("/logout")
 def logout(token: str = Depends(bearer_token), _: User = Depends(current_user),
            db: DBSession = Depends(get_db)):
-    """Invalida el token de sesión en el servidor."""
-    sess = db.get(Session, token)
-    if sess:
-        db.delete(sess)
-        db.commit()
+    """Invalida el token de sesión en el servidor (se busca por su hash SHA-256)."""
+    revoke_session(db, token)
     return {"ok": True}
