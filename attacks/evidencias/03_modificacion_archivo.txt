@@ -1,0 +1,24 @@
+ATAQUE: Modificación de un archivo cifrado almacenado
+Fecha: 2026-11-30T20:40:53
+Escenario: El atacante altera un bit del contrato cifrado de jonathan en data/objects/
+Mecanismo esperado: SHA-256 del blob dentro del manifiesto firmado + etiqueta de autenticación AES-GCM
+==============================================================================
+
+[1] Archivo: daa09d56-911b-4168-b7a2-1975203e6e63.v1.enc  ANTES:
+00000000  ab 49 96 04 01 fb 68 29 48 b2 be 26 35 77 6b 84   .I....h)H..&5wk.
+00000010  5a 97 12 6f 7e f2 c9 bb 50 7b f0 81 86 46 f3 ed   Z..o~...P{...F..
+00000020  57 8d dc 8b a4 12 9e 6a 1a 01 d1 7c 47 e4 ff 45   W......j...|G..E
+
+[2] Se invierte 1 bit del byte 20 (dentro del texto cifrado). DESPUÉS:
+00000000  ab 49 96 04 01 fb 68 29 48 b2 be 26 35 77 6b 84   .I....h)H..&5wk.
+00000010  5a 97 12 6f 7f f2 c9 bb 50 7b f0 81 86 46 f3 ed   Z..o....P{...F..
+00000020  57 8d dc 8b a4 12 9e 6a 1a 01 d1 7c 47 e4 ff 45   W......j...|G..E
+
+[3] cesar intenta descargar el contrato:
+  Cliente de cesar: Hash no coincide: archivo modificado
+
+(Se restauró el archivo original)
+
+==============================================================================
+RESULTADO: ATAQUE FALLIDO ✔
+El hash SHA-256 del blob no coincide con el del manifiesto firmado; la descarga se bloquea antes de descifrar.

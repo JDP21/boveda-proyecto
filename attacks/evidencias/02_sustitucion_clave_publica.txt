@@ -1,0 +1,20 @@
+ATAQUE: El servidor sustituye la clave pública del destinatario (MITM)
+Fecha: 2026-11-30T20:40:52
+Escenario: jonathan ya verificó la huella de cesar; el servidor intenta que comparta con el atacante
+Mecanismo esperado: Verificación de la huella SHA-256 en el cliente (TOFU): si cambia, se cancela
+==============================================================================
+
+[1] Huella de cesar verificada por jonathan: 2372 9995 3F21 61C7 003F 61B6 F002 8342 5F51 BB60 C354 3507 6C6D 96F9 9F3F CE00
+
+[2] El servidor ejecuta: UPDATE user_keys SET <claves del atacante> WHERE user = 'cesar'
+  sha256(clave de cesar ANTES) = c730f2983f7290770d8e6515dc03141e9b817dbd…
+  sha256(clave de cesar AHORA) = e7b7c990e2969489dce9f05f6c523a742d72f84e… (del atacante)
+
+[3] jonathan sube otro archivo e intenta compartirlo con cesar:
+  Cliente de jonathan: La huella de cesar CAMBIÓ: posible sustitución de clave
+
+(Se restauraron las claves reales de cesar)
+
+==============================================================================
+RESULTADO: ATAQUE FALLIDO ✔
+El navegador de jonathan detectó que la huella de cesar cambió y no envolvió la DEK con la clave del atacante.

@@ -8,10 +8,17 @@
 | `02_mitm_pubkey.py` | El servidor sustituye la clave pública del destinatario en `user_keys` | Verificación de la huella en el cliente |
 | `03_tamper_ciphertext.py` | Cambiar un byte de un `*.enc` | SHA-256 del manifiesto firmado y etiqueta GCM |
 | `04_rollback_version.py` | Volver a servir una versión antigua del archivo (tabla `files`) | Versión en el manifiesto firmado y última versión vista |
-
 | `05_replay_webauthn.py` | Reenvío de una respuesta WebAuthn capturada | Reto de un solo uso |
 
 Opcional: alteración de `audit_log` (se rompe la cadena de hashes).
+
+## Ejecutar los 7 ataques de una vez (evidencias E5)
+Con el servidor corriendo sobre una base de datos **limpia** (vacía `data/db` y `data/objects`):
+```bash
+pip install -r server/requirements.txt httpx
+python attacks/ejecutar_ataques.py              # API en http://localhost:8000, datos en ./data
+```
+Crea los usuarios de ejemplo `jonathan`, `cesar`, `daniel` y `atacante`, ejecuta los 7 ataques y deja una evidencia por ataque en `attacks/evidencias/` (ver su README). El `ORIGIN` del `.env` debe incluir `http://localhost:8080`, que es el valor por defecto.
 
 ## Uso rápido (TK-08.1)
 Desde la raíz del repo, con el sistema arriba y un archivo ya subido:

@@ -1,0 +1,19 @@
+ATAQUE: Alteración de una entrada antigua del log de auditoría
+Fecha: 2026-11-30T20:40:53
+Escenario: El servidor reescribe un evento pasado de jonathan en audit_log
+Mecanismo esperado: Cadena de hashes h_i = SHA-256(h_{i-1} ‖ evento_i) y firma ECDSA de cada entrada
+==============================================================================
+
+[1] Verificación de la cadena ANTES: {'ok': True, 'entries': 5}
+
+[2] El servidor modifica la entrada #2:
+  antes:   {"action":"share","actor":"jonathan","file":"daa09d56-911b-4168-b7a2-1975203e6e63","to":"cesar"}
+  después: {"action":"xshare","actor":"jonathan","file":"daa09d56-911b-4168-b7a2-1975203e6e63","to":"cesar"}
+
+[3] Verificación de la cadena DESPUÉS: {'ok': False, 'broken_at': 2, 'reason': 'hash'}
+
+(Se restauró la entrada original)
+
+==============================================================================
+RESULTADO: ATAQUE FALLIDO ✔
+La cadena se rompe en la entrada #2: cualquier cambio en un evento pasado queda en evidencia (el cliente hace la misma verificación).

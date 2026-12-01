@@ -1,0 +1,18 @@
+ATAQUE: Sitio de phishing en otro dominio solicita la autenticación
+Fecha: 2026-11-30T20:40:53
+Escenario: Una copia falsa de la bóveda en https://boveda-falsa.example intenta usar la passkey de cesar
+Mecanismo esperado: La credencial está ligada al rpId; el servidor valida el origen de la respuesta firmada
+==============================================================================
+
+[1] La página falsa obtiene un reto y hace que la passkey firme desde su origen:
+  clientDataJSON.origin = https://boveda-falsa.example
+
+[2] La respuesta se envía al servidor real:
+  Servidor: HTTP 401 {"detail":"Autenticación WebAuthn rechazada: Unexpected client data origin \"https://boveda-falsa.example\", expected one of ['http://localhost:8080']"}
+
+Nota: en un navegador real la passkey ni siquiera se ofrece fuera del dominio registrado
+(error del navegador: 'is an invalid domain'), como se muestra en el video y el informe.
+
+==============================================================================
+RESULTADO: ATAQUE FALLIDO ✔
+El servidor rechaza respuestas firmadas desde un origen distinto al autorizado.

@@ -1,0 +1,22 @@
+ATAQUE: El servidor entrega una versión antigua del archivo (rollback)
+Fecha: 2026-11-30T20:40:53
+Escenario: jonathan comparte con daniel y luego lo revoca (re-cifrado → v2); el servidor intenta volver a servir v1
+Mecanismo esperado: Número de versión dentro del manifiesto firmado + última versión vista por el cliente
+==============================================================================
+
+[1] Versión 1 guardada por el servidor malicioso: {"id":"daa09d56-911b-4168-b7a2-1975203e6e63","name":"contrato_confidencial.txt",…
+
+[2] jonathan revoca a daniel → archivo re-cifrado con DEK nueva, versión 2. cesar descarga y ve la v2.
+
+[3] El servidor intenta aceptar de nuevo la versión 1 (PUT /files/{id} con version=1):
+  Servidor: HTTP 409 La versión debe ser mayor que la actual (2) (anti-rollback)
+
+[4] Un servidor malicioso restaura la v1 directamente en su base de datos y su disco:
+  UPDATE files SET version=1, manifest=<v1 firmado> …; file_keys <- DEK de la v1
+
+[5] cesar vuelve a descargar:
+  Cliente de cesar: Rollback detectado
+
+==============================================================================
+RESULTADO: ATAQUE FALLIDO ✔
+El servidor no acepta versiones no crecientes, y aunque un servidor malicioso sirva la v1 (con firma válida), el cliente recuerda que ya vio la v2 y la rechaza.
