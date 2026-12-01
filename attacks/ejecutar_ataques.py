@@ -4,7 +4,8 @@
 Escenario de ejemplo:
   - jonathan: propietario de un contrato confidencial (contiene "CUENTA-123456")
   - cesar:    destinatario con quien jonathan comparte el contrato
-  - daniel:   usuario al que se le comparte y luego se le revoca (genera la versión 2)
+  - daniel:   usuario al que se le comparte y luego se le revoca (genera la versión 2).
+              Si ya existe en tu base, cambia el nombre con --tercero (ej. --tercero camilo)
   - atacante: usuario controlado por el atacante (se usa en la sustitución de clave)
 
 Los usuarios usan un autenticador WebAuthn virtual y criptografía real (server/scripts/sim_client.py):
@@ -76,6 +77,7 @@ def main() -> int:
     ap.add_argument("--base-url", default="http://localhost:8000")
     ap.add_argument("--data-dir", default=str(ROOT / "data"))
     ap.add_argument("--origin", default="http://localhost:8080")
+    ap.add_argument("--tercero", default="daniel", help="nombre del usuario al que se comparte y revoca (por defecto daniel)")
     a = ap.parse_args()
     db_path, obj_dir = Path(a.data_dir) / "db" / "database.db", Path(a.data_dir) / "objects"
     EVID.mkdir(parents=True, exist_ok=True)
@@ -83,8 +85,11 @@ def main() -> int:
     http = httpx.Client(base_url=a.base_url.rstrip("/"), timeout=60)
     http.get("/health").raise_for_status()
     con = sqlite3.connect(db_path)
-    if con.execute("SELECT count(*) FROM users WHERE username IN ('jonathan','cesar','daniel','atacante')").fetchone()[0]:
-        sys.exit("La base de datos ya tiene estos usuarios: usa una base de datos limpia (vacía data/db y data/objects).")
+    T = a.tercero
+    nombres = ("jonathan", "cesar", T, "atacante")
+    existentes = [r[0] for r in con.execute(f"SELECT username FROM users WHERE username IN ({','.join('?' * len(nombres))})", nombres)]
+    if existentes:
+        sys.exit(f"Ya existen en la base: {', '.join(existentes)}. Usa otra base de datos o cambia el tercer usuario con --tercero <nombre>.")
 
     def user(name):
         return VaultUser(http, name, origin=a.origin)
@@ -92,8 +97,8 @@ def main() -> int:
     uid = lambda n: con.execute("SELECT id FROM users WHERE username=?", (n,)).fetchone()[0]  # noqa: E731
 
     # ------------------------------------------------------------------ escenario
-    print("Preparando escenario: jonathan, cesar, daniel y atacante…")
-    jonathan, cesar, daniel = user("jonathan").register(), user("cesar").register(), user("daniel").register()
+    print(f"Preparando escenario: jonathan, cesar, {T} y atacante…")
+    jonathan, cesar, daniel = user("jonathan").register(), user("cesar").register(), user(T).register()
     for u in (jonathan, cesar, daniel):
         u.upload_keys(phrase=f"frase de recuperacion de {u.username}")
     fid = jonathan.upload("contrato_confidencial.txt", CONTRATO)
@@ -181,17 +186,17 @@ def main() -> int:
 
     # ------------------------------------------------------------------ 4. rollback de versión
     e = Evidencia("04_rollback_version.txt", "El servidor entrega una versión antigua del archivo (rollback)",
-                  "jonathan comparte con daniel y luego lo revoca (re-cifrado → v2); el servidor intenta volver a servir v1",
+                  f"jonathan comparte con {T} y luego lo revoca (re-cifrado → v2); el servidor intenta volver a servir v1",
                   "Número de versión dentro del manifiesto firmado + última versión vista por el cliente")
     v1_blob = path.read_bytes()
     v1_file = con.execute("SELECT version, manifest, manifest_signature, size, blob_path FROM files WHERE id=?",
                           (fid,)).fetchone()
     v1_keys = con.execute("SELECT user_id, wrapped_dek FROM file_keys WHERE file_id=?", (fid,)).fetchall()
     e.paso(1, f"Versión 1 guardada por el servidor malicioso: {v1_file[1][:80]}…")
-    jonathan.share(fid, "daniel")
-    v2 = jonathan.revoke(fid, "daniel")
+    jonathan.share(fid, T)
+    v2 = jonathan.revoke(fid, T)
     cesar.download(fid)
-    e.paso(2, f"jonathan revoca a daniel → archivo re-cifrado con DEK nueva, versión {v2}. cesar descarga y ve la v{v2}.")
+    e.paso(2, f"jonathan revoca a {T} → archivo re-cifrado con DEK nueva, versión {v2}. cesar descarga y ve la v{v2}.")
     e.paso(3, "El servidor intenta aceptar de nuevo la versión 1 (PUT /files/{id} con version=1):")
     dek, blob, manifest, sig = jonathan.encrypt(fid, 1, "contrato_confidencial.txt", b"version vieja")
     own = jonathan.wrap(dek, jonathan.req("GET", "/keys/me").json()["enc_public_key"])
